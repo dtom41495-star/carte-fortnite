@@ -33,6 +33,10 @@ Au lancement, le programme regarde s'il existe une version plus récente sur Git
 - **Coffres déjà ouverts avant l'outil** : un nombre de départ, ajouté au total partout (panneau, compteur, carte).
 - **Équipe** : tes coffres + ceux de tes équipiers. Les tiens sont exacts ; ceux des équipiers sont une *estimation* (le replay ne dit « début de fouille » que pour toi, donc on compte les coffres ouverts tout près d'un équipier), et c'est un minimum.
 
+## Changement de saison
+
+Quand la carte du jeu change (nouveau chapitre ou nouvelle saison), les parties jouées sur l'ancienne carte ne sont plus dessinées sur la nouvelle : leurs positions ne correspondraient plus. Elles restent comptées dans les totaux de coffres. Chaque partie mémorise la version du jeu qui l'a enregistrée ; les parties lues avec une ancienne version du programme sont relues automatiquement tant que leur replay existe encore.
+
 ## Les mots
 
 - « au total » : nombre de départ + tous les coffres ouverts dans toutes tes parties lues. « dernière partie » : la plus récente.
@@ -55,6 +59,6 @@ Le replay est enregistré de **ton** point de vue : les adversaires ne sont suiv
 ## Pour les développeurs
 
 - `app/` : l'application (WPF, .NET 10). `app/Lecteur.cs` lit les replays avec [FortniteReplayReader](https://github.com/xNocken/replay-reader).
-- `carte.html`, `ressources/` : la page de la carte, embarquée dans l'exe.
+- `carte.html`, `ressources/` : la page de la carte, embarquée dans l'exe. Nouvelle carte du jeu : remplacer `ressources/map.png`, `pois.js`, `terre.js` et régler `CARTE_VERSION` dans `carte.html`.
 - Compiler : `dotnet publish app/CarteFortnite.csproj -c Release` (Windows).
 - **Publier une version** : onglet *Actions* > *Publier une version* > *Run workflow* (numéro, ex. `1.1.0`), ou `git tag v1.1.0 && git push origin v1.1.0`. Le workflow `publier.yml` compile l'exe et crée la Release avec `CarteFortnite.exe` et `CarteFortnite.exe.sha256` ; les programmes déjà installés proposent alors la mise à jour au prochain lancement.

@@ -280,7 +280,19 @@ const uny = v => (v - 1016.69) / 0.006605;
 // Police des étiquettes de la carte (condensée et penchée, comme les titres) ; repli sur les polices Windows courantes.
 const FONTE_TITRE = '"Bahnschrift SemiBold Condensed", "Bahnschrift", "Arial Narrow", "Segoe UI", sans-serif';
 
-const PARTIES = window.PARTIES || [];
+// ----- carte de la saison : les parties jouees sur une ANCIENNE carte ne sont pas dessinees (leurs positions ne correspondent plus a cette carte).
+// A chaque nouvelle saison / nouveau chapitre dont la carte change : mettre a jour CARTE_VERSION (premiere version du jeu qui a cette carte).
+// Les compteurs, eux, continuent de compter TOUTES les parties (le total de coffres traverse les saisons).
+const CARTE_VERSION = 44;                          // la carte actuelle date de la version 44.00 du jeu
+const CARTE_DEBUT = '2026-12-05T08:00:00Z';        // parties dont la version n'est pas connue : on regarde leur date
+function surCarteActuelle(g) {
+  const m = /^(\d+)\./.exec(g.version || '');
+  if (m) return parseInt(m[1], 10) >= CARTE_VERSION;
+  return new Date(g.date) >= new Date(CARTE_DEBUT);
+}
+const TOUTES = window.PARTIES || [];
+const PARTIES = TOUTES.filter(surCarteActuelle);
+const NB_ANCIENNES = TOUTES.length - PARTIES.length;
 // Masque terre/mer (calcule depuis l'image de la carte) : un coffre ne peut pas etre dans l'eau, on ecarte ces faux points.
 function onLand(X, Y) {
   const T = window.TERRE; if (!T) return true;
@@ -657,15 +669,18 @@ img.onerror = finChargement;
 setTimeout(finChargement, 10000);                      // filet de sécurité
 addEventListener('resize', resize);
 
-if (!PARTIES.length) $('empty').style.display = 'grid';
-$('sub').textContent = PARTIES.length ? `${PARTIES.length} partie(s) lue(s) depuis tes replays` : 'Aucune donnée';
+if (!PARTIES.length) {
+  if (NB_ANCIENNES) $('empty').innerHTML = `<div><b>Aucune partie sur la nouvelle carte</b><br><br>${NB_ANCIENNES} partie${NB_ANCIENNES > 1 ? 's' : ''} de l'ancienne carte ${NB_ANCIENNES > 1 ? 'sont' : 'est'} comptée${NB_ANCIENNES > 1 ? 's' : ''} dans les totaux mais pas dessinée${NB_ANCIENNES > 1 ? 's' : ''} ici.<br>Joue une partie avec les replays activés, puis clique sur « Ouvrir la carte de mes parties ».</div>`;
+  $('empty').style.display = 'grid';
+}
+$('sub').textContent = TOUTES.length ? `${PARTIES.length} partie(s) sur la carte actuelle` + (NB_ANCIENNES ? ` · ${NB_ANCIENNES} de l'ancienne carte masquée${NB_ANCIENNES > 1 ? 's' : ''} (comptées dans les totaux)` : '') : 'Aucune donnée';
 // ----- compteur : total, derniere partie, session (parties consecutives, moins de 90 min entre deux)
 function counters() {
   const nbF = g => ($('c-falls') && $('c-falls').checked) ? (g.falls || []).filter(f => !f[5]).length : 0;
   const nb = g => g.chests.filter(c => c.k === 'coffre').length + nbF(g);
   // équipe = moi + mes équipiers (leurs coffres : estimation, le replay ne dit « début de fouille » que pour moi)
   const nbEq = g => nb(g) + (g.others || []).filter(o => o.mate).reduce((a, o) => a + (o.chests || []).filter(c => c.k === 'coffre').length, 0);
-  const gs = [...PARTIES].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const gs = [...TOUTES].sort((a, b) => new Date(a.date) - new Date(b.date));   // toutes les saisons
   if (!gs.length) { $('counter').innerHTML = ''; $('counterEq').innerHTML = ''; return; }
   const depart = Math.max(0, parseInt((window.REGLAGES || {}).depart, 10) || 0);   // coffres déjà ouverts avant l'outil (réglé dans le panneau)
   const total = depart + gs.reduce((a, g) => a + nb(g), 0);

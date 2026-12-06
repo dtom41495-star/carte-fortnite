@@ -47,7 +47,8 @@ public static class Lecteur
         foreach (var f in files.OrderBy(f => f))
         {
             var info = new FileInfo(f);
-            if (!force && all.TryGetValue(info.Name, out var old) && old.Size == info.Length) { Console.WriteLine($"  deja fait : {info.Name}"); continue; }
+            // (une entree sans version vient d'une ancienne version de l'appli : on la relit pour connaitre la version du jeu)
+            if (!force && all.TryGetValue(info.Name, out var old) && old.Size == info.Length && old.Version != null) { Console.WriteLine($"  deja fait : {info.Name}"); continue; }
             if ((DateTime.Now - info.LastWriteTime).TotalSeconds < attente) { Console.WriteLine($"  ignore (en cours d'ecriture) : {info.Name}"); continue; }
             try
             {
@@ -88,6 +89,18 @@ public static class Lecteur
         Console.WriteLine($"Ecrit : {Path.Combine(outDir, "parties.js")} ({all.Count} partie(s)) | coffres : {totCoffres} + {totTombes} tombes/casses (estimation) | coffres des equipiers (estimation) : {totEquipiers}");
         if (all.Count == 0) Console.WriteLine("Aucune partie analysee : la carte sera vide tant qu'il n'y a pas de replay lu.");
         return 0;
+    }
+
+    /// <summary>Version du jeu qui a enregistre le replay, par ex. "44.00" (lue dans la branche "++Fortnite+Release-44.00").</summary>
+    internal static string VersionDuJeu(FortniteReplay replay)
+    {
+        try
+        {
+            var branche = replay.Header?.Branch ?? "";
+            var m = System.Text.RegularExpressions.Regex.Match(branche, @"(\d+)\.(\d+)");
+            return m.Success ? $"{m.Groups[1].Value}.{m.Groups[2].Value}" : "inconnue";
+        }
+        catch { return "inconnue"; }
     }
 
     /// <summary>Coffres de tes equipiers dans une partie (ESTIMATION : le replay ne dit "debut de fouille" que pour toi, on compte les
@@ -536,7 +549,7 @@ static class Analyse
             Date = date?.ToString("o") ?? File.GetLastWriteTime(file).ToString("o"),
             Playlist = replay.GameData?.CurrentPlaylist,
             Map = replay.GameData?.MapInfo,
-            Version = null,
+            Version = Lecteur.VersionDuJeu(replay),
             Player = owner.PlayerName,
             Placement = (int?)owner.Placement,
             Kills = (int?)owner.Kills,
